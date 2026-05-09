@@ -1,0 +1,52 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: rapidaid_mongo
+    volumes:
+      - mongo_data:/data/db
+    ports:
+      - "27017:27017"
+    networks:
+      - rapidaid_net
+
+  redis:
+    image: redis:7-alpine
+    container_name: rapidaid_redis
+    command: redis-server --save 60 1 --loglevel warning
+    ports:
+      - "6379:6379"
+    networks:
+      - rapidaid_net
+
+  backend:
+    build:
+      context: ./backend
+    container_name: rapidaid_backend
+    env_file: ./backend/.env
+    depends_on:
+      - mongo
+      - redis
+    ports:
+      - "5000:5000"
+    networks:
+      - rapidaid_net
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: rapidaid_frontend
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+    networks:
+      - rapidaid_net
+
+volumes:
+  mongo_data:
+
+networks:
+  rapidaid_net:
+    driver: bridge
+
